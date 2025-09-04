@@ -1,0 +1,35 @@
+const cds = require('@sap/cds');
+
+module.exports = class PromptService extends cds.ApplicationService {
+
+  async init() {
+    const { Prompt } = this.entities;
+
+    // Глобальный action 'activate'
+    this.on('activate', async (req) => {
+      const { ID } = req.data;
+
+      console.log('JS activate handler called with ID:', ID);
+
+      // Деактивируем все записи
+      await cds.tx(req).run(
+        UPDATE(Prompt).set({ isActive: false })
+      );
+
+      // Активируем конкретную запись
+      await cds.tx(req).run(
+        UPDATE(Prompt).set({ isActive: true }).where({ ID })
+      );
+
+      // Возвращаем обновлённую запись
+      return cds.tx(req).run(
+        SELECT.one.from(Prompt).where({ ID })
+      );
+    });
+
+    console.log('Registered handlers (JS):', Object.keys(this.handlers));
+
+    return super.init();
+  }
+
+};
